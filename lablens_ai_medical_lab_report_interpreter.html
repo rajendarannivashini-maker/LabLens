@@ -1,0 +1,1580 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LabLens — Clarity for Every Lab Report</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          animation: {
+            'orb-float-1': 'float1 14s ease-in-out infinite',
+            'orb-float-2': 'float2 18s ease-in-out infinite',
+            'orb-float-3': 'float3 16s ease-in-out infinite',
+            'shimmer': 'shimmer 2.2s cubic-bezier(0.4, 0, 0.2, 1) forwards',
+            'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+          },
+          keyframes: {
+            float1: {
+              '0%, 100%': { transform: 'translate(0px, 0px) scale(1)' },
+              '50%': { transform: 'translate(40px, 30px) scale(1.12)' },
+            },
+            float2: {
+              '0%, 100%': { transform: 'translate(0px, 0px) scale(1)' },
+              '50%': { transform: 'translate(-35px, 45px) scale(1.08)' },
+            },
+            float3: {
+              '0%, 100%': { transform: 'translate(0px, 0px) scale(1)' },
+              '50%': { transform: 'translate(30px, -40px) scale(1.15)' },
+            },
+            shimmer: {
+              '0%': { width: '0%' },
+              '100%': { width: '100%' },
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    :root {
+      --glass-bg: rgba(255, 255, 255, 0.66);
+      --glass-bg-strong: rgba(255, 255, 255, 0.80);
+      --glass-border: rgba(255, 255, 255, 0.72);
+      --glass-shadow: 0 8px 32px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      --canvas-bg: #f0f9ff;
+    }
+
+    html.dark {
+      --glass-bg: rgba(15, 23, 42, 0.58);
+      --glass-bg-strong: rgba(15, 23, 42, 0.78);
+      --glass-border: rgba(148, 163, 184, 0.18);
+      --glass-shadow: 0 10px 36px rgba(0, 0, 0, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      --canvas-bg: #020617;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--canvas-bg);
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    /* True Glassmorphism Classes */
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px) saturate(180%);
+      -webkit-backdrop-filter: blur(18px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+    }
+
+    .glass-strong {
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(22px) saturate(190%);
+      -webkit-backdrop-filter: blur(22px) saturate(190%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+    }
+
+    .glass-amber {
+      background: rgba(254, 243, 199, 0.72);
+      backdrop-filter: blur(14px) saturate(160%);
+      -webkit-backdrop-filter: blur(14px) saturate(160%);
+      border: 1px solid rgba(251, 191, 36, 0.42);
+    }
+    html.dark .glass-amber {
+      background: rgba(120, 53, 15, 0.35);
+      border-color: rgba(251, 191, 36, 0.28);
+    }
+
+    /* Hide Scrollbar Utility */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
+
+    /* Splash Exit Transition */
+    #splash-screen {
+      transition: opacity 0.55s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.55s;
+    }
+    #splash-screen.hidden-splash {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* Glowing SVG Logo Pulse */
+    .logo-glow {
+      filter: drop-shadow(0 0 22px rgba(20, 184, 166, 0.55)) drop-shadow(0 0 42px rgba(6, 182, 212, 0.3));
+    }
+
+    @media print {
+      .no-print, .ambient-orbs, #splash-screen { display: none !important; }
+      body { background: #fff !important; color: #000 !important; }
+      .glass, .glass-strong {
+        background: #fff !important;
+        backdrop-filter: none !important;
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .print-card { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-900 dark:text-slate-100 pb-24 md:pb-10 relative">
+  <!-- ==================== 1. ANIMATED SPLASH SCREEN (Inline Frame-1 Fix) ==================== -->
+  <div id="splash-screen"
+    style="position:fixed; inset:0; z-index:99999; display:flex; align-items:center; justify-content:center; opacity:1; visibility:visible; background:radial-gradient(circle at 20% 20%, #0f766e 0%, #0f172a 48%, #020617 100%); transition:opacity 0.6s ease, visibility 0.6s ease;">
+    <!-- Soft floating glowing orbs -->
+    <div style="position:absolute; width:340px; height:340px; border-radius:9999px; background:rgba(20,184,166,0.28); filter:blur(90px); top:-60px; left:-60px; pointer-events:none;"></div>
+    <div style="position:absolute; width:360px; height:360px; border-radius:9999px; background:rgba(6,182,212,0.24); filter:blur(100px); bottom:-80px; right:-60px; pointer-events:none;"></div>
+    <div style="position:absolute; width:260px; height:260px; border-radius:9999px; background:rgba(99,102,241,0.22); filter:blur(85px); bottom:18%; left:18%; pointer-events:none;"></div>
+
+    <!-- Centered Frosted-Glass Splash Card -->
+    <div class="relative z-10 w-[90%] max-w-md rounded-3xl p-8 sm:p-10 text-center"
+      style="background:rgba(15,23,42,0.52); backdrop-filter:blur(24px) saturate(180%); -webkit-backdrop-filter:blur(24px) saturate(180%); border:1px solid rgba(255,255,255,0.18); box-shadow:0 24px 60px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.2);">
+
+      <!-- Custom Glowing LabLens SVG Logo -->
+      <div class="w-24 h-24 sm:w-28 sm:h-28 mx-auto mb-5 logo-glow animate-pulse-slow">
+        <svg viewBox="0 0 120 120" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="splashLensGrad" x1="15" y1="15" x2="105" y2="105" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#2dd4bf"/>
+              <stop offset="50%" stop-color="#22d3ee"/>
+              <stop offset="100%" stop-color="#818cf8"/>
+            </linearGradient>
+            <linearGradient id="splashDropGrad" x1="48" y1="26" x2="64" y2="74" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#5eead4"/>
+              <stop offset="100%" stop-color="#0ea5e9"/>
+            </linearGradient>
+            <linearGradient id="glassShine" x1="30" y1="24" x2="65" y2="62" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
+              <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <!-- Outer Rounded Squircle -->
+          <rect x="8" y="8" width="104" height="104" rx="28" fill="url(#splashLensGrad)" fill-opacity="0.16" stroke="url(#splashLensGrad)" stroke-width="2.5"/>
+          <!-- Magnifying Lens Handle -->
+          <path d="M74 74L96 96" stroke="url(#splashLensGrad)" stroke-width="10" stroke-linecap="round"/>
+          <!-- Magnifying Glass Ring -->
+          <circle cx="54" cy="54" r="28" fill="white" fill-opacity="0.12" stroke="url(#splashLensGrad)" stroke-width="7"/>
+          <!-- Medical Lens Droplet -->
+          <path d="M54 34C54 34 40 50.5 40 59.5C40 67.232 46.268 73.5 54 73.5C61.732 73.5 68 67.232 68 59.5C68 50.5 54 34 54 34Z" fill="url(#splashDropGrad)"/>
+          <!-- Subtle ECG / Heartbeat Wave Path -->
+          <path d="M43 60H48.5L51 53.5L54.5 65.5L57.5 57.5L59.5 60H65" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- Glass Specular Highlight -->
+          <path d="M35 45C37 36 44 30 53 30" stroke="url(#glassShine)" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <!-- Wordmark & Subtitle -->
+      <h1 class="text-4xl sm:text-5xl font-black tracking-tight bg-gradient-to-r from-teal-300 via-cyan-200 to-indigo-300 bg-clip-text text-transparent">
+        LabLens
+      </h1>
+      <p class="mt-2 text-xs sm:text-sm font-medium text-slate-300 tracking-wide">
+        AI-Powered Medical Lab Report Interpreter
+      </p>
+
+      <!-- Animated Progress Bar & Cycling Status Label -->
+      <div class="mt-7 w-full h-2 rounded-full bg-slate-800/90 overflow-hidden border border-white/10">
+        <div id="splash-progress" class="h-full rounded-full bg-gradient-to-r from-teal-400 via-cyan-300 to-indigo-400" style="width:0%; transition:width 3.4s cubic-bezier(0.22, 1, 0.36, 1);"></div>
+      </div>
+      <p id="splash-status" class="mt-3 text-[11px] font-semibold uppercase tracking-widest text-teal-300">
+        Initializing OCR Engine...
+      </p>
+
+      <!-- Prominent Enter LabLens Button -->
+      <button onclick="dismissSplash()"
+        class="mt-6 w-full py-3 px-6 rounded-2xl bg-gradient-to-r from-teal-500 via-cyan-500 to-indigo-500 hover:from-teal-400 hover:to-indigo-400 text-white font-bold text-sm shadow-lg shadow-teal-500/25 active:scale-[0.98] transition-all flex items-center justify-center gap-2">
+        <span>Enter LabLens</span>
+        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 2. STICKY GLASS HEADER ==================== -->
+  <header class="sticky top-0 z-40 glass-strong border-b border-white/60 dark:border-slate-700/50 no-print">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Logo (Click replays splash screen) -->
+      <button onclick="replaySplash()" title="Replay intro splash screen" class="flex items-center gap-2.5 group focus:outline-none">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 transition-transform group-hover:scale-105 active:scale-95">
+          <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="hdrLensGrad" x1="15" y1="15" x2="105" y2="105" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#0d9488"/>
+                <stop offset="55%" stop-color="#06b6d4"/>
+                <stop offset="100%" stop-color="#6366f1"/>
+              </linearGradient>
+            </defs>
+            <rect x="6" y="6" width="108" height="108" rx="28" fill="url(#hdrLensGrad)"/>
+            <path d="M72 72L92 92" stroke="white" stroke-width="10" stroke-linecap="round"/>
+            <circle cx="54" cy="54" r="24" fill="white" fill-opacity="0.18" stroke="white" stroke-width="7"/>
+            <path d="M54 38C54 38 43 50.5 43 57.5C43 63.575 47.925 68.5 54 68.5C60.075 68.5 65 63.575 65 57.5C65 50.5 54 38 54 38Z" fill="white"/>
+            <path d="M46.5 58H49.5L51.5 53.5L54 62L56.5 56L58 58H61.5" stroke="#0d9488" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="text-left">
+          <div class="font-extrabold text-slate-900 dark:text-white leading-none text-base sm:text-lg tracking-tight">LabLens</div>
+          <div class="text-[10px] font-semibold text-teal-700 dark:text-teal-300 mt-0.5 hidden sm:block">AI Lab Interpreter</div>
+        </div>
+      </button>
+
+      <!-- Desktop Glass Pill Navigation -->
+      <nav class="hidden md:flex items-center gap-1 p-1 rounded-2xl bg-slate-200/50 dark:bg-slate-800/60 border border-white/50 dark:border-slate-700/50">
+        <button id="desk-tab-upload" onclick="switchTab('upload')" class="px-4 py-1.5 rounded-xl text-sm font-semibold transition-all bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-sm">
+          Upload & Input
+        </button>
+        <button id="desk-tab-dashboard" onclick="switchTab('dashboard')" class="px-4 py-1.5 rounded-xl text-sm font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center gap-1.5">
+          Dashboard
+          <span id="desk-badge-count" class="hidden px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-teal-500 text-white">0</span>
+        </button>
+        <button id="desk-tab-kb" onclick="switchTab('kb')" class="px-4 py-1.5 rounded-xl text-sm font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center gap-1.5">
+          Database
+        </button>
+      </nav>
+
+      <!-- Right Controls: Replay Intro + Privacy Badge + Dark Mode Toggle -->
+      <div class="flex items-center gap-2">
+        <button onclick="replaySplash()" title="Replay intro splash screen"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl glass text-xs font-semibold text-teal-700 dark:text-teal-300 hover:scale-105 active:scale-95 transition">
+          <i data-lucide="play-circle" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Replay Intro</span>
+        </button>
+        <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300 text-xs font-semibold">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Local Only
+        </span>
+        <button onclick="toggleDarkMode()" aria-label="Toggle dark mode"
+          class="w-9 h-9 rounded-xl glass flex items-center justify-center text-slate-700 dark:text-amber-300 hover:scale-105 active:scale-95 transition">
+          <i id="theme-icon" data-lucide="moon" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Persistent Glass Amber Medical Disclaimer Banner -->
+    <div class="glass-amber px-4 py-1.5 border-x-0 border-b-0">
+      <div class="max-w-6xl mx-auto flex items-center justify-center gap-2 text-[11px] sm:text-xs font-semibold text-amber-950 dark:text-amber-200 text-center">
+        <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0"></i>
+        <span>For informational purposes only — not a medical diagnosis. Please consult a doctor.</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 3. MAIN CONTENT ==================== -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-7">
+
+    <!-- ========== TAB 1: UPLOAD & INPUT ========== -->
+    <section id="view-upload" class="space-y-6">
+      <!-- Hero Glass Card -->
+      <div class="relative overflow-hidden rounded-3xl p-6 sm:p-8 bg-gradient-to-br from-teal-600 via-cyan-600 to-indigo-600 text-white shadow-xl">
+        <div class="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-white/15 blur-2xl pointer-events-none"></div>
+        <div class="absolute -left-10 -bottom-10 w-44 h-44 rounded-full bg-teal-300/20 blur-2xl pointer-events-none"></div>
+        <div class="relative max-w-2xl">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-xs font-semibold mb-3">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Smart Blood Report Analysis
+          </span>
+          <h2 class="text-2xl sm:text-4xl font-black tracking-tight leading-tight">
+            Clarity for every lab report.
+          </h2>
+          <p class="mt-2.5 text-cyan-50 text-sm sm:text-base leading-relaxed">
+            Upload a PDF or photo, paste raw report text, or try a sample panel. LabLens normalizes abbreviations (Hb, TSH, HbA1c, LDL, SGPT), adjusts ranges for age & gender, and explains results in plain language.
+          </p>
+        </div>
+      </div>
+
+      <!-- Patient Context Glass Bar -->
+      <div class="glass rounded-3xl p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-teal-500/20 to-cyan-500/20 text-teal-700 dark:text-teal-300 flex items-center justify-center shrink-0">
+              <i data-lucide="user-cog" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white">Patient Context</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Dynamically adjusts reference ranges (Hb, RBC, Creatinine, HDL, SGPT).</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-2">
+              <label for="patient-age" class="text-xs font-bold text-slate-600 dark:text-slate-300">Age</label>
+              <input id="patient-age" type="number" min="1" max="120" value="32" onchange="onContextChange()"
+                class="w-20 px-3 py-2 text-sm font-semibold rounded-xl bg-white/70 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+            <div class="flex items-center gap-2">
+              <label for="patient-gender" class="text-xs font-bold text-slate-600 dark:text-slate-300">Gender</label>
+              <select id="patient-gender" onchange="onContextChange()"
+                class="px-3 py-2 text-sm font-semibold rounded-xl bg-white/70 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grid: Upload & Raw Paste -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Upload Card -->
+        <div class="glass rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-base font-bold flex items-center gap-2">
+                <i data-lucide="upload-cloud" class="w-5 h-5 text-teal-600 dark:text-teal-400"></i>
+                Upload Lab Report
+              </h3>
+              <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">PDF · JPG · PNG</span>
+            </div>
+
+            <div id="dropzone"
+              onclick="document.getElementById('file-input').click()"
+              class="border-2 border-dashed border-teal-400/50 dark:border-teal-500/40 hover:border-teal-500 bg-white/40 dark:bg-slate-900/35 hover:bg-teal-50/40 dark:hover:bg-teal-950/30 rounded-2xl p-8 text-center cursor-pointer transition-all">
+              <input id="file-input" type="file" accept=".pdf,.png,.jpg,.jpeg,.txt" class="hidden" onchange="handleFileSelect(event)" />
+              <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-teal-500/20 to-cyan-500/20 text-teal-700 dark:text-teal-300 flex items-center justify-center mx-auto mb-3 shadow-inner">
+                <i data-lucide="file-scan" class="w-7 h-7"></i>
+              </div>
+              <p class="text-sm font-bold text-slate-800 dark:text-slate-100">Tap to upload or drag & drop</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Simulated OCR runs locally in your browser</p>
+              <div class="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-teal-600 to-cyan-600 text-white text-xs font-bold shadow-md hover:opacity-95 transition">
+                <i data-lucide="folder-open" class="w-4 h-4"></i> Choose File
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Paste Text Card -->
+        <div class="glass rounded-3xl p-5 sm:p-6 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-base font-bold flex items-center gap-2">
+              <i data-lucide="clipboard-paste" class="w-5 h-5 text-cyan-600 dark:text-cyan-400"></i>
+              Paste Raw Report Text
+            </h3>
+            <button onclick="fillExamplePaste()" class="text-xs font-bold text-teal-600 dark:text-teal-400 hover:underline">
+              Insert example
+            </button>
+          </div>
+          <textarea id="raw-text-input" rows="6"
+            placeholder="Paste lines from your report, e.g.:&#10;Hb: 10.6 g/dL&#10;FBS - 134 mg/dL&#10;HbA1c 7.1%&#10;TSH: 6.4 uIU/mL&#10;LDL 162 mg/dL&#10;SGPT 58 U/L"
+            class="flex-1 w-full p-3.5 text-sm font-mono rounded-2xl bg-white/60 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 resize-none"></textarea>
+          <button onclick="parsePastedText()"
+            class="mt-3 w-full py-3 rounded-2xl bg-gradient-to-r from-slate-900 to-slate-800 dark:from-teal-600 dark:to-cyan-600 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-md hover:opacity-95 active:scale-[0.99] transition">
+            <i data-lucide="wand-2" class="w-4 h-4"></i> Analyze Pasted Text
+          </button>
+        </div>
+      </div>
+
+      <!-- 3 Ready-to-Load Sample Reports -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold flex items-center gap-2">
+            <i data-lucide="flask-conical" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
+            Try a Sample Report
+          </h3>
+          <span class="text-xs font-medium text-slate-500 dark:text-slate-400">One-tap load</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <button onclick="loadSampleReport('routine')" class="glass text-left rounded-3xl p-5 hover:scale-[1.015] active:scale-[0.99] transition group">
+            <div class="flex items-center justify-between mb-2">
+              <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">12 Tests</span>
+              <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400 group-hover:text-teal-500 group-hover:translate-x-0.5 transition"></i>
+            </div>
+            <h4 class="font-bold text-sm sm:text-base">Routine Wellness Check</h4>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">Mostly normal values with borderline Haemoglobin and slightly low Vitamin D.</p>
+          </button>
+
+          <button onclick="loadSampleReport('metabolic')" class="glass text-left rounded-3xl p-5 hover:scale-[1.015] active:scale-[0.99] transition group">
+            <div class="flex items-center justify-between mb-2">
+              <span class="px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-300 text-[11px] font-bold">9 Tests</span>
+              <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400 group-hover:text-teal-500 group-hover:translate-x-0.5 transition"></i>
+            </div>
+            <h4 class="font-bold text-sm sm:text-base">Metabolic & Lipid Panel</h4>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">High HbA1c, high Fasting Sugar, high LDL, low HDL, and elevated Triglycerides.</p>
+          </button>
+
+          <button onclick="loadSampleReport('anemia_thyroid')" class="glass text-left rounded-3xl p-5 hover:scale-[1.015] active:scale-[0.99] transition group">
+            <div class="flex items-center justify-between mb-2">
+              <span class="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[11px] font-bold">9 Tests</span>
+              <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400 group-hover:text-teal-500 group-hover:translate-x-0.5 transition"></i>
+            </div>
+            <h4 class="font-bold text-sm sm:text-base">Anemia, Thyroid & Liver Panel</h4>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">Low Haemoglobin, low RBC, high TSH, and elevated SGPT / SGOT liver enzymes.</p>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== TAB 2: RESULTS DASHBOARD ========== -->
+    <section id="view-dashboard" class="hidden space-y-5">
+      <!-- Report Meta & Action Bar -->
+      <div class="glass rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 id="report-title" class="text-lg sm:text-xl font-extrabold">No Report Loaded</h2>
+            <span id="report-context-badge" class="hidden px-2.5 py-0.5 rounded-full bg-teal-500/15 text-teal-800 dark:text-teal-300 text-[11px] font-bold"></span>
+          </div>
+          <p id="report-subtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Upload a report or select a sample to see your results.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 no-print">
+          <button onclick="openAddEditModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-teal-600 to-cyan-600 text-white text-xs font-bold shadow-sm hover:opacity-95 transition">
+            <i data-lucide="plus" class="w-4 h-4"></i> Add Test
+          </button>
+          <button onclick="downloadSummary()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl glass text-xs font-bold hover:scale-[1.02] transition">
+            <i data-lucide="download" class="w-4 h-4"></i> Download
+          </button>
+          <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl glass text-xs font-bold hover:scale-[1.02] transition">
+            <i data-lucide="printer" class="w-4 h-4"></i> Print
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Summary Glass Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="glass rounded-3xl p-4 print-card">
+          <div class="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400">
+            <span>Total Tests</span>
+            <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+          </div>
+          <div id="kpi-total" class="text-3xl font-black mt-1">0</div>
+        </div>
+        <div class="glass rounded-3xl p-4 border-emerald-500/30 bg-emerald-500/10 print-card">
+          <div class="flex items-center justify-between text-xs font-bold text-emerald-700 dark:text-emerald-300">
+            <span>Normal</span>
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+          </div>
+          <div id="kpi-normal" class="text-3xl font-black text-emerald-700 dark:text-emerald-300 mt-1">0</div>
+        </div>
+        <div class="glass rounded-3xl p-4 border-amber-500/30 bg-amber-500/10 print-card">
+          <div class="flex items-center justify-between text-xs font-bold text-amber-700 dark:text-amber-300">
+            <span>Low</span>
+            <i data-lucide="arrow-down-circle" class="w-4 h-4"></i>
+          </div>
+          <div id="kpi-low" class="text-3xl font-black text-amber-700 dark:text-amber-300 mt-1">0</div>
+        </div>
+        <div class="glass rounded-3xl p-4 border-rose-500/30 bg-rose-500/10 print-card">
+          <div class="flex items-center justify-between text-xs font-bold text-rose-700 dark:text-rose-300">
+            <span>High</span>
+            <i data-lucide="arrow-up-circle" class="w-4 h-4"></i>
+          </div>
+          <div id="kpi-high" class="text-3xl font-black text-rose-700 dark:text-rose-300 mt-1">0</div>
+        </div>
+      </div>
+
+      <!-- Overall Attention Banner -->
+      <div id="attention-summary" class="hidden rounded-2xl p-4 glass text-sm flex items-start gap-3 print-card"></div>
+
+      <!-- Filter & Search Glass Bar -->
+      <div class="glass rounded-3xl p-3.5 sm:p-4 space-y-3 no-print">
+        <div class="flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="search-input" type="text" oninput="renderResults()" placeholder="Search test name or synonym (e.g. Hb, TSH, LDL)..."
+              class="w-full pl-10 pr-3 py-2 text-sm rounded-xl bg-white/60 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <label class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/60 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-700 cursor-pointer select-none shrink-0">
+            <input id="flagged-only-toggle" type="checkbox" onchange="renderResults()" class="w-4 h-4 accent-rose-600 rounded" />
+            <span class="text-xs font-bold">Flagged Only</span>
+          </label>
+        </div>
+        <div id="category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+      </div>
+
+      <!-- Results Cards Container -->
+      <div id="results-container" class="space-y-3.5"></div>
+
+      <!-- Empty State -->
+      <div id="empty-state" class="glass rounded-3xl p-10 text-center">
+        <div class="w-14 h-14 rounded-2xl bg-slate-500/10 text-slate-400 flex items-center justify-center mx-auto mb-3">
+          <i data-lucide="file-search" class="w-7 h-7"></i>
+        </div>
+        <h3 class="font-bold text-base">No lab results yet</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-4">Load a sample report or paste your lab values in Upload & Input.</p>
+        <button onclick="switchTab('upload')" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-teal-600 to-cyan-600 text-white text-xs font-bold shadow-sm">
+          Go to Upload & Input
+        </button>
+      </div>
+    </section>
+
+    <!-- ========== TAB 3: KNOWLEDGE BASE & PIPELINE ========== -->
+    <section id="view-kb" class="hidden space-y-6">
+      <!-- Visual System Architecture Pipeline -->
+      <div class="glass rounded-3xl p-5 sm:p-6">
+        <h2 class="text-lg font-extrabold mb-1 flex items-center gap-2">
+          <i data-lucide="workflow" class="w-5 h-5 text-teal-600 dark:text-teal-400"></i>
+          System Architecture Pipeline
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-5">How LabLens transforms raw reports into clear, reliable patient explanations.</p>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+          <span class="px-3 py-2 rounded-xl bg-teal-500/15 text-teal-800 dark:text-teal-200 border border-teal-500/25">1. Upload</span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+          <span class="px-3 py-2 rounded-xl bg-cyan-500/15 text-cyan-800 dark:text-cyan-200 border border-cyan-500/25">2. Preprocess</span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+          <span class="px-3 py-2 rounded-xl bg-sky-500/15 text-sky-800 dark:text-sky-200 border border-sky-500/25">3. OCR</span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+          <span class="px-3 py-2 rounded-xl bg-blue-500/15 text-blue-800 dark:text-blue-200 border border-blue-500/25">4. Extract</span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+          <span class="px-3 py-2 rounded-xl bg-indigo-500/15 text-indigo-800 dark:text-indigo-200 border border-indigo-500/25">5. Normalize</span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+          <span class="px-3 py-2 rounded-xl bg-violet-500/15 text-violet-800 dark:text-violet-200 border border-violet-500/25">6. Compare</span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+          <span class="px-3 py-2 rounded-xl bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border border-emerald-500/25">7. Explain</span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+          <span class="px-3 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900">8. Dashboard</span>
+        </div>
+      </div>
+
+      <!-- Privacy & Local Processing Card -->
+      <div class="glass rounded-3xl p-5 sm:p-6 border-emerald-500/30 bg-emerald-500/5">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-base">Privacy & Local Processing Guarantee</h3>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+              Everything in LabLens runs <strong>100% locally in your browser</strong>. Your lab reports, pasted text, and patient context never leave your device and are never stored on any server.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Searchable Built-in Reference Database -->
+      <div class="glass rounded-3xl p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-base flex items-center gap-2">
+              <i data-lucide="book-open-check" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
+              Verified Reference Database (24 Tests)
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Standard reference ranges used as the source of truth.</p>
+          </div>
+          <div class="relative w-full sm:w-64">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="kb-search" type="text" oninput="renderKnowledgeBase()" placeholder="Search database..."
+              class="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-white/60 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+        </div>
+
+        <div id="kb-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 4. MOBILE BOTTOM GLASS NAV ==================== -->
+  <nav class="md:hidden fixed bottom-3 inset-x-3 z-40 glass-strong rounded-2xl h-16 flex items-center justify-around px-2 no-print shadow-xl">
+    <button id="mob-tab-upload" onclick="switchTab('upload')" class="flex flex-col items-center justify-center gap-0.5 flex-1 h-full text-teal-600 dark:text-teal-400 font-bold text-[11px]">
+      <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+      <span>Input</span>
+    </button>
+    <button id="mob-tab-dashboard" onclick="switchTab('dashboard')" class="relative flex flex-col items-center justify-center gap-0.5 flex-1 h-full text-slate-500 dark:text-slate-400 font-semibold text-[11px]">
+      <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+      <span>Dashboard</span>
+      <span id="mob-badge-count" class="hidden absolute top-2 right-1/4 px-1.5 text-[9px] rounded-full bg-teal-500 text-white font-bold">0</span>
+    </button>
+    <button id="mob-tab-kb" onclick="switchTab('kb')" class="flex flex-col items-center justify-center gap-0.5 flex-1 h-full text-slate-500 dark:text-slate-400 font-semibold text-[11px]">
+      <i data-lucide="book-open" class="w-5 h-5"></i>
+      <span>Database</span>
+    </button>
+  </nav>
+
+  <!-- ==================== 5. PROCESSING PIPELINE OVERLAY ==================== -->
+  <div id="processing-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-strong rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center gap-3 mb-5">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-500 to-cyan-500 text-white flex items-center justify-center shadow-lg">
+          <i data-lucide="scan-line" class="w-6 h-6 animate-pulse"></i>
+        </div>
+        <div class="min-w-0">
+          <h3 class="font-extrabold text-base">Analyzing Report</h3>
+          <p id="processing-filename" class="text-xs text-slate-500 dark:text-slate-400 truncate">Processing locally...</p>
+        </div>
+      </div>
+
+      <div id="pipeline-steps" class="space-y-2.5 text-xs"></div>
+
+      <div class="mt-5 h-2 w-full bg-slate-200/70 dark:bg-slate-800 rounded-full overflow-hidden">
+        <div id="processing-progress" class="h-full bg-gradient-to-r from-teal-500 via-cyan-400 to-indigo-500 transition-all duration-300 w-0"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 6. ADD / EDIT TEST MODAL ==================== -->
+  <div id="test-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-strong rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="test-modal-title" class="font-extrabold text-base">Add / Edit Lab Test</h3>
+        <button onclick="closeTestModal()" class="p-1.5 rounded-xl hover:bg-slate-200/60 dark:hover:bg-slate-700/60">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold mb-1">Test Name</label>
+          <select id="modal-test-select" class="w-full px-3 py-2.5 text-sm rounded-xl bg-white/70 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">Measured Value</label>
+          <div class="flex items-center gap-2">
+            <input id="modal-test-value" type="number" step="0.01" placeholder="e.g. 12.4"
+              class="flex-1 px-3 py-2.5 text-sm rounded-xl bg-white/70 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            <span id="modal-test-unit" class="px-3 py-2.5 text-xs font-bold rounded-xl bg-slate-200/70 dark:bg-slate-800 min-w-[72px] text-center">unit</span>
+          </div>
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button id="modal-delete-btn" onclick="deleteModalTest()" class="hidden px-3.5 py-2.5 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-bold hover:bg-rose-500/25">
+            Delete
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button onclick="closeTestModal()" class="px-4 py-2.5 rounded-xl glass text-xs font-bold">Cancel</button>
+            <button onclick="saveModalTest()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-teal-600 to-cyan-600 text-white text-xs font-bold shadow-md">Save</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-2xl bg-slate-900/90 dark:bg-white/95 text-white dark:text-slate-900 text-xs font-bold shadow-2xl backdrop-blur-md flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 dark:text-emerald-600"></i>
+    <span id="toast-msg">Done</span>
+  </div>
+
+  <script>
+    /* =====================================================================
+       KNOWLEDGE BASE (24 Verified Common Blood Tests)
+    ===================================================================== */
+    const KNOWLEDGE_BASE = {
+      haemoglobin: {
+        id: 'haemoglobin', name: 'Haemoglobin', category: 'CBC', unit: 'g/dL',
+        synonyms: ['hb', 'hgb', 'hemoglobin', 'haemoglobin'],
+        range: { male: [13.5, 17.5], female: [12.0, 15.5] },
+        what: 'Protein in red blood cells that carries oxygen from your lungs to the rest of your body.',
+        low: 'May indicate anemia, iron/vitamin B12/folate deficiency, or recent blood loss.',
+        high: 'Can be caused by dehydration, smoking, or living at high altitude.',
+        questions: ['Could I have an iron or vitamin deficiency?', 'Should I test ferritin or vitamin B12?']
+      },
+      wbc: {
+        id: 'wbc', name: 'WBC (White Blood Cells)', category: 'CBC', unit: '×10³/µL',
+        synonyms: ['wbc', 'tlc', 'total leukocyte count', 'white blood cells', 'leukocytes'],
+        range: { default: [4.0, 11.0] },
+        what: 'Immune cells that protect your body against infection and inflammation.',
+        low: 'Can follow viral infections, certain medications, or nutritional deficiencies.',
+        high: 'Often signals infection, inflammation, stress, or an allergic response.',
+        questions: ['Is this likely from a recent infection?', 'When should I repeat this test?']
+      },
+      rbc: {
+        id: 'rbc', name: 'RBC (Red Blood Cells)', category: 'CBC', unit: '×10⁶/µL',
+        synonyms: ['rbc', 'red blood cells', 'erythrocytes'],
+        range: { male: [4.5, 5.9], female: [4.1, 5.1] },
+        what: 'Count of oxygen-carrying red blood cells in your bloodstream.',
+        low: 'Commonly seen in anemia or nutritional deficiencies alongside low Haemoglobin.',
+        high: 'Can occur with dehydration, smoking, or lung/heart conditions.',
+        questions: ['How does my RBC relate to my Haemoglobin?']
+      },
+      platelets: {
+        id: 'platelets', name: 'Platelets', category: 'CBC', unit: '×10³/µL',
+        synonyms: ['platelet', 'platelets', 'plt', 'platelet count'],
+        range: { default: [150, 450] },
+        what: 'Cell fragments that help blood clot properly to stop bleeding.',
+        low: 'May happen during viral fevers, certain medicines, or immune conditions.',
+        high: 'Often a temporary response to inflammation, infection, or iron deficiency.',
+        questions: ['Do I need a repeat platelet count?']
+      },
+      hematocrit: {
+        id: 'hematocrit', name: 'Hematocrit (PCV/HCT)', category: 'CBC', unit: '%',
+        synonyms: ['pcv', 'hct', 'hematocrit', 'haematocrit', 'packed cell volume'],
+        range: { male: [40, 52], female: [36, 46] },
+        what: 'Percentage of your blood volume made up of red blood cells.',
+        low: 'Often indicates anemia or overhydration.',
+        high: 'Most commonly caused by dehydration or elevated red blood cells.',
+        questions: ['Could hydration affect this result?']
+      },
+      fbs: {
+        id: 'fbs', name: 'Fasting Blood Sugar', category: 'Blood Sugar', unit: 'mg/dL',
+        synonyms: ['fbs', 'fasting glucose', 'fasting blood sugar', 'blood sugar fasting', 'fbg'],
+        range: { default: [70, 99] },
+        what: 'Measures blood glucose after at least 8 hours of fasting.',
+        low: 'Hypoglycemia; can follow skipped meals, heavy exercise, or diabetes medications.',
+        high: '100–125 suggests prediabetes; 126+ may indicate diabetes if confirmed.',
+        questions: ['Should I check HbA1c for a 3-month average?', 'What dietary changes help?']
+      },
+      ppbs: {
+        id: 'ppbs', name: 'Postprandial Blood Sugar', category: 'Blood Sugar', unit: 'mg/dL',
+        synonyms: ['ppbs', 'postprandial', 'pp glucose', 'blood sugar pp'],
+        range: { default: [70, 139] },
+        what: 'Measures blood glucose 2 hours after eating a meal.',
+        low: 'Can occur with low carb intake relative to activity or medication.',
+        high: '140–199 suggests impaired tolerance; 200+ may indicate diabetes.',
+        questions: ['How do meal portions affect my post-meal glucose?']
+      },
+      hba1c: {
+        id: 'hba1c', name: 'HbA1c', category: 'Blood Sugar', unit: '%',
+        synonyms: ['hba1c', 'a1c', 'glycated hemoglobin', 'glycosylated haemoglobin'],
+        range: { default: [4.0, 5.6] },
+        what: 'Shows your average blood sugar over the past 2–3 months.',
+        low: 'Rarely concerning; very low values can happen with anemia.',
+        high: '5.7%–6.4% indicates prediabetes; 6.5% or higher is in the diabetes range.',
+        questions: ['What is my target HbA1c?', 'Can lifestyle changes bring this down?']
+      },
+      total_chol: {
+        id: 'total_chol', name: 'Total Cholesterol', category: 'Lipid Profile', unit: 'mg/dL',
+        synonyms: ['total cholesterol', 'cholesterol total', 'tc', 'cholesterol'],
+        range: { default: [120, 200] },
+        what: 'Combined amount of HDL, LDL, and other lipids in your blood.',
+        low: 'Usually fine unless severely low from malnutrition.',
+        high: 'Increases long-term cardiovascular risk, especially with high LDL.',
+        questions: ['Is this driven by LDL or protective HDL?']
+      },
+      ldl: {
+        id: 'ldl', name: 'LDL Cholesterol', category: 'Lipid Profile', unit: 'mg/dL',
+        synonyms: ['ldl', 'ldl cholesterol', 'bad cholesterol', 'ldl-c'],
+        range: { default: [0, 100] },
+        what: '"Bad" cholesterol that can build up inside artery walls over time.',
+        low: 'Generally protective for heart health.',
+        high: 'Raises cardiovascular risk. Diet, exercise, or medication help lower it.',
+        questions: ['What is my ideal LDL goal?']
+      },
+      hdl: {
+        id: 'hdl', name: 'HDL Cholesterol', category: 'Lipid Profile', unit: 'mg/dL',
+        synonyms: ['hdl', 'hdl cholesterol', 'good cholesterol', 'hdl-c'],
+        range: { male: [40, 90], female: [50, 90] },
+        what: '"Good" cholesterol that helps clear excess cholesterol from your blood.',
+        low: 'Increases heart risk; regular exercise and healthy fats help raise it.',
+        high: 'Generally protective against heart disease.',
+        questions: ['What habits can help raise my HDL?']
+      },
+      triglycerides: {
+        id: 'triglycerides', name: 'Triglycerides', category: 'Lipid Profile', unit: 'mg/dL',
+        synonyms: ['triglycerides', 'tg', 'trigs', 'triglyceride'],
+        range: { default: [0, 150] },
+        what: 'Blood fats used for energy, heavily influenced by sugar, refined carbs, and alcohol.',
+        low: 'Usually reflects healthy fat metabolism.',
+        high: 'Linked to high sugar intake, excess weight, alcohol, or insulin resistance.',
+        questions: ['Did I fast properly before this test?']
+      },
+      tsh: {
+        id: 'tsh', name: 'TSH (Thyroid Stimulating Hormone)', category: 'Thyroid', unit: 'µIU/mL',
+        synonyms: ['tsh', 'thyroid stimulating hormone', 's.tsh', 'serum tsh'],
+        range: { default: [0.4, 4.0] },
+        what: 'Brain hormone that controls how active your thyroid gland is.',
+        low: 'Suggests an overactive thyroid (hyperthyroidism).',
+        high: 'Suggests an underactive thyroid (hypothyroidism), causing fatigue or weight gain.',
+        questions: ['Should we check Free T4 and thyroid antibodies?']
+      },
+      ft3: {
+        id: 'ft3', name: 'Free T3 (FT3)', category: 'Thyroid', unit: 'pg/mL',
+        synonyms: ['ft3', 'free t3', 't3 free'],
+        range: { default: [2.0, 4.4] },
+        what: 'Active thyroid hormone regulating metabolism and energy.',
+        low: 'Can occur in hypothyroidism or severe illness.',
+        high: 'May point to an overactive thyroid.',
+        questions: ['How does my Free T3 compare with TSH?']
+      },
+      ft4: {
+        id: 'ft4', name: 'Free T4 (FT4)', category: 'Thyroid', unit: 'ng/dL',
+        synonyms: ['ft4', 'free t4', 't4 free'],
+        range: { default: [0.8, 1.8] },
+        what: 'Primary hormone made by the thyroid gland.',
+        low: 'Often seen alongside high TSH in hypothyroidism.',
+        high: 'Often seen with low TSH in hyperthyroidism.',
+        questions: ['When should I retest my thyroid panel?']
+      },
+      sgpt: {
+        id: 'sgpt', name: 'ALT (SGPT)', category: 'Liver (LFT)', unit: 'U/L',
+        synonyms: ['sgpt', 'alt', 'alanine aminotransferase', 'alt (sgpt)', 'sgpt (alt)'],
+        range: { male: [7, 55], female: [7, 45] },
+        what: 'Liver enzyme that rises when liver cells experience stress or irritation.',
+        low: 'Generally normal.',
+        high: 'Commonly linked to fatty liver, alcohol, painkillers, or viral infections.',
+        questions: ['Could fatty liver or medication be raising this?']
+      },
+      sgot: {
+        id: 'sgot', name: 'AST (SGOT)', category: 'Liver (LFT)', unit: 'U/L',
+        synonyms: ['sgot', 'ast', 'aspartate aminotransferase', 'ast (sgot)', 'sgot (ast)'],
+        range: { default: [8, 40] },
+        what: 'Enzyme found in the liver, muscles, and heart.',
+        low: 'Typically normal.',
+        high: 'Can reflect liver irritation, alcohol, medications, or intense workouts.',
+        questions: ['Should I avoid strenuous exercise before retesting?']
+      },
+      bilirubin: {
+        id: 'bilirubin', name: 'Total Bilirubin', category: 'Liver (LFT)', unit: 'mg/dL',
+        synonyms: ['total bilirubin', 'bilirubin total', 'bilirubin'],
+        range: { default: [0.1, 1.2] },
+        what: 'Yellowish substance made when old red blood cells break down.',
+        low: 'Usually normal.',
+        high: 'May indicate liver/gallbladder issues or benign Gilbert’s syndrome.',
+        questions: ['Do we need direct/indirect bilirubin fractions?']
+      },
+      alp: {
+        id: 'alp', name: 'Alkaline Phosphatase (ALP)', category: 'Liver (LFT)', unit: 'U/L',
+        synonyms: ['alp', 'alkaline phosphatase'],
+        range: { default: [44, 147] },
+        what: 'Enzyme linked to both bile ducts/liver and bone health.',
+        low: 'Rarely concerning.',
+        high: 'May reflect bile duct blockage, bone growth, or vitamin D deficiency.',
+        questions: ['Is this coming from liver or bone?']
+      },
+      creatinine: {
+        id: 'creatinine', name: 'Serum Creatinine', category: 'Kidney (KFT)', unit: 'mg/dL',
+        synonyms: ['creatinine', 'serum creatinine', 's.creatinine'],
+        range: { male: [0.7, 1.3], female: [0.6, 1.1] },
+        what: 'Muscle waste product filtered out by healthy kidneys.',
+        low: 'Usually normal with lower muscle mass.',
+        high: 'May indicate dehydration, high protein intake, or reduced kidney filtration.',
+        questions: ['What is my estimated GFR?']
+      },
+      urea: {
+        id: 'urea', name: 'Blood Urea', category: 'Kidney (KFT)', unit: 'mg/dL',
+        synonyms: ['urea', 'blood urea', 'serum urea', 'bun'],
+        range: { default: [15, 45] },
+        what: 'Waste product from protein digestion cleared by the kidneys.',
+        low: 'Seen with low protein intake or overhydration.',
+        high: 'Often from dehydration, high-protein diet, or kidney stress.',
+        questions: ['Could drinking more water normalize this?']
+      },
+      uric_acid: {
+        id: 'uric_acid', name: 'Uric Acid', category: 'Kidney (KFT)', unit: 'mg/dL',
+        synonyms: ['uric acid', 'serum uric acid'],
+        range: { male: [3.5, 7.2], female: [2.6, 6.0] },
+        what: 'Waste product from breaking down purines (red meat, seafood, beer).',
+        low: 'Generally harmless.',
+        high: 'Can increase risk of gout or kidney stones.',
+        questions: ['Should I limit purine-rich foods?']
+      },
+      egfr: {
+        id: 'egfr', name: 'eGFR', category: 'Kidney (KFT)', unit: 'mL/min',
+        synonyms: ['egfr', 'gfr', 'estimated gfr'],
+        range: { default: [90, 140] },
+        what: 'Estimates how well your kidneys filter waste from your blood.',
+        low: 'Persistent values below 60 need medical follow-up.',
+        high: 'Indicates healthy kidney filtration.',
+        questions: ['Is this eGFR normal for my age?']
+      },
+      vit_d: {
+        id: 'vit_d', name: 'Vitamin D (25-OH)', category: 'CBC', unit: 'ng/mL',
+        synonyms: ['vitamin d', 'vit d', '25-oh vitamin d', '25-hydroxy vitamin d'],
+        range: { default: [30, 100] },
+        what: 'Essential vitamin for bone strength, mood, and immune function.',
+        low: 'Very common; can cause fatigue, bone aches, or low immunity.',
+        high: 'Usually only occurs with excessive supplementation.',
+        questions: ['What dose of Vitamin D supplement is right for me?']
+      }
+    };
+
+    const CATEGORIES = ['All', 'CBC', 'Blood Sugar', 'Lipid Profile', 'Thyroid', 'Liver (LFT)', 'Kidney (KFT)'];
+
+    const SAMPLE_REPORTS = {
+      routine: {
+        title: 'Routine Wellness Check',
+        subtitle: 'Mostly normal with borderline Haemoglobin & slightly low Vitamin D',
+        items: [
+          { rawName: 'Hb', id: 'haemoglobin', value: 11.9 },
+          { rawName: 'WBC', id: 'wbc', value: 6.8 },
+          { rawName: 'Platelets', id: 'platelets', value: 260 },
+          { rawName: 'Vitamin D', id: 'vit_d', value: 24 },
+          { rawName: 'FBS', id: 'fbs', value: 88 },
+          { rawName: 'HbA1c', id: 'hba1c', value: 5.3 },
+          { rawName: 'Total Cholesterol', id: 'total_chol', value: 178 },
+          { rawName: 'LDL', id: 'ldl', value: 92 },
+          { rawName: 'HDL', id: 'hdl', value: 58 },
+          { rawName: 'TSH', id: 'tsh', value: 2.1 },
+          { rawName: 'SGPT', id: 'sgpt', value: 26 },
+          { rawName: 'Creatinine', id: 'creatinine', value: 0.85 }
+        ]
+      },
+      metabolic: {
+        title: 'Metabolic & Lipid Panel',
+        subtitle: 'High HbA1c, high Fasting Sugar, high LDL, low HDL & high Triglycerides',
+        items: [
+          { rawName: 'FBS', id: 'fbs', value: 142 },
+          { rawName: 'PPBS', id: 'ppbs', value: 198 },
+          { rawName: 'HbA1c', id: 'hba1c', value: 7.4 },
+          { rawName: 'Total Cholesterol', id: 'total_chol', value: 248 },
+          { rawName: 'LDL-C', id: 'ldl', value: 162 },
+          { rawName: 'HDL-C', id: 'hdl', value: 36 },
+          { rawName: 'Triglycerides', id: 'triglycerides', value: 228 },
+          { rawName: 'SGPT', id: 'sgpt', value: 48 },
+          { rawName: 'Uric Acid', id: 'uric_acid', value: 6.4 }
+        ]
+      },
+      anemia_thyroid: {
+        title: 'Anemia, Thyroid & Liver Panel',
+        subtitle: 'Low Haemoglobin, low RBC, high TSH, and elevated SGPT / SGOT',
+        items: [
+          { rawName: 'Haemoglobin', id: 'haemoglobin', value: 10.2 },
+          { rawName: 'RBC', id: 'rbc', value: 3.7 },
+          { rawName: 'PCV', id: 'hematocrit', value: 32.5 },
+          { rawName: 'WBC', id: 'wbc', value: 7.1 },
+          { rawName: 'TSH', id: 'tsh', value: 6.8 },
+          { rawName: 'Free T4', id: 'ft4', value: 0.72 },
+          { rawName: 'SGPT', id: 'sgpt', value: 68 },
+          { rawName: 'SGOT', id: 'sgot', value: 54 },
+          { rawName: 'Total Bilirubin', id: 'bilirubin', value: 1.0 }
+        ]
+      }
+    };
+
+    /* =====================================================================
+       APP STATE
+    ===================================================================== */
+    let state = {
+      activeTab: 'upload',
+      selectedCategory: 'All',
+      reportTitle: '',
+      reportSubtitle: '',
+      results: [],
+      expandedIds: new Set(),
+      editingIndex: null
+    };
+
+    let splashTimer = null;
+    let statusInterval = null;
+    const SPLASH_MESSAGES = [
+      'Initializing OCR Engine...',
+      'Loading Verified Reference Ranges...',
+      'Preparing Plain-Language Explainer...'
+    ];
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // Load theme preference
+      if (localStorage.getItem('lablens-theme') === 'dark') {
+        document.documentElement.classList.add('dark');
+      }
+      updateThemeIcon();
+
+      populateCategoryPills();
+      populateModalSelect();
+      renderKnowledgeBase();
+      setupDropzone();
+      lucide.createIcons();
+
+      // Start animated splash progress bar & auto-dismiss after 3.5s
+      startSplash();
+    });
+
+    /* =====================================================================
+       SPLASH SCREEN & THEME
+    ===================================================================== */
+    function startSplash() {
+      const splash = document.getElementById('splash-screen');
+      const bar = document.getElementById('splash-progress');
+      const statusEl = document.getElementById('splash-status');
+
+      splash.classList.remove('hidden-splash');
+      splash.style.opacity = '1';
+      splash.style.visibility = 'visible';
+      splash.style.pointerEvents = 'auto';
+
+      bar.style.transition = 'none';
+      bar.style.width = '0%';
+      void bar.offsetWidth; // force reflow
+      bar.style.transition = 'width 3.4s cubic-bezier(0.22, 1, 0.36, 1)';
+      bar.style.width = '100%';
+
+      let msgIdx = 0;
+      statusEl.textContent = SPLASH_MESSAGES[0];
+      clearInterval(statusInterval);
+      statusInterval = setInterval(() => {
+        msgIdx = (msgIdx + 1) % SPLASH_MESSAGES.length;
+        statusEl.textContent = SPLASH_MESSAGES[msgIdx];
+      }, 1150);
+
+      clearTimeout(splashTimer);
+      splashTimer = setTimeout(dismissSplash, 3500);
+    }
+
+    function dismissSplash() {
+      clearTimeout(splashTimer);
+      clearInterval(statusInterval);
+      const splash = document.getElementById('splash-screen');
+      splash.style.opacity = '0';
+      splash.style.visibility = 'hidden';
+      splash.style.pointerEvents = 'none';
+      splash.classList.add('hidden-splash');
+    }
+
+    function replaySplash() {
+      startSplash();
+    }
+
+    function toggleDarkMode() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('lablens-theme', isDark ? 'dark' : 'light');
+      updateThemeIcon();
+    }
+
+    function updateThemeIcon() {
+      const icon = document.getElementById('theme-icon');
+      const isDark = document.documentElement.classList.contains('dark');
+      icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+      lucide.createIcons();
+    }
+
+    /* =====================================================================
+       NAVIGATION
+    ===================================================================== */
+    function switchTab(tab) {
+      state.activeTab = tab;
+      ['upload', 'dashboard', 'kb'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        const dt = document.getElementById(`desk-tab-${t}`);
+        if (t === tab) {
+          dt.className = 'px-4 py-1.5 rounded-xl text-sm font-semibold transition-all bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-sm flex items-center gap-1.5';
+        } else {
+          dt.className = 'px-4 py-1.5 rounded-xl text-sm font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center gap-1.5';
+        }
+        const mt = document.getElementById(`mob-tab-${t}`);
+        if (t === tab) {
+          mt.className = 'relative flex flex-col items-center justify-center gap-0.5 flex-1 h-full text-teal-600 dark:text-teal-400 font-bold text-[11px]';
+        } else {
+          mt.className = 'relative flex flex-col items-center justify-center gap-0.5 flex-1 h-full text-slate-500 dark:text-slate-400 font-semibold text-[11px]';
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      lucide.createIcons();
+    }
+
+    /* =====================================================================
+       DROPZONE, OCR PIPELINE SIMULATION & REGEX PARSER
+    ===================================================================== */
+    function setupDropzone() {
+      const dz = document.getElementById('dropzone');
+      ['dragenter', 'dragover'].forEach(e => dz.addEventListener(e, ev => {
+        ev.preventDefault();
+        dz.classList.add('border-teal-500', 'bg-teal-50/50');
+      }));
+      ['dragleave', 'drop'].forEach(e => dz.addEventListener(e, ev => {
+        ev.preventDefault();
+        dz.classList.remove('border-teal-500', 'bg-teal-50/50');
+      }));
+      dz.addEventListener('drop', ev => {
+        if (ev.dataTransfer.files && ev.dataTransfer.files[0]) {
+          processUploadedFile(ev.dataTransfer.files[0]);
+        }
+      });
+    }
+
+    function runProcessingPipeline(filename, onComplete) {
+      const modal = document.getElementById('processing-modal');
+      const stepsEl = document.getElementById('pipeline-steps');
+      const progressEl = document.getElementById('processing-progress');
+      document.getElementById('processing-filename').textContent = filename;
+
+      const steps = [
+        'Image Preprocessing (Deskew & Denoise)',
+        'OCR Text Extraction',
+        'Test Name Normalization',
+        'Reference Range Comparison (Age/Gender)',
+        'Plain-Language Explanation Generation'
+      ];
+
+      stepsEl.innerHTML = steps.map((s, i) => `
+        <div id="pstep-${i}" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-white/40 dark:bg-slate-800/40 text-slate-400 transition-all">
+          <div class="w-5 h-5 rounded-full border-2 border-slate-300 dark:border-slate-600 flex items-center justify-center shrink-0 text-[10px] font-bold">${i + 1}</div>
+          <span class="font-semibold">${s}</span>
+        </div>
+      `).join('');
+
+      progressEl.style.width = '5%';
+      modal.classList.remove('hidden');
+
+      let current = 0;
+      const interval = setInterval(() => {
+        if (current > 0) {
+          const prev = document.getElementById(`pstep-${current - 1}`);
+          prev.className = 'flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 transition-all';
+          prev.firstElementChild.className = 'w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 text-[10px]';
+          prev.firstElementChild.textContent = '✓';
+        }
+        if (current < steps.length) {
+          const cur = document.getElementById(`pstep-${current}`);
+          cur.className = 'flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-teal-500/15 text-teal-800 dark:text-teal-200 transition-all';
+          cur.firstElementChild.className = 'w-5 h-5 rounded-full border-2 border-teal-500 text-teal-600 flex items-center justify-center shrink-0 text-[10px]';
+          progressEl.style.width = `${((current + 1) / steps.length) * 100}%`;
+          current++;
+        } else {
+          clearInterval(interval);
+          setTimeout(() => {
+            modal.classList.add('hidden');
+            onComplete();
+          }, 260);
+        }
+      }, 300);
+    }
+
+    function handleFileSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      processUploadedFile(file);
+      e.target.value = '';
+    }
+
+    function processUploadedFile(file) {
+      if (file.type === 'text/plain' || file.name.endsWith('.txt')) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const parsed = extractTestsFromText(reader.result);
+          runProcessingPipeline(file.name, () => {
+            if (parsed.length > 0) loadResultsData(file.name, 'Parsed from text file', parsed);
+            else loadResultsData(file.name, 'Simulated OCR extraction', SAMPLE_REPORTS.routine.items);
+          });
+        };
+        reader.readAsText(file);
+      } else {
+        runProcessingPipeline(file.name, () => {
+          loadResultsData(file.name, 'Extracted via simulated OCR pipeline', SAMPLE_REPORTS.routine.items);
+          showToast('Report analyzed successfully!');
+        });
+      }
+    }
+
+    function fillExamplePaste() {
+      document.getElementById('raw-text-input').value =
+`Hb: 10.6 g/dL
+RBC: 3.8
+WBC: 7.4
+FBS - 134 mg/dL
+HbA1c 7.1%
+LDL 162 mg/dL
+HDL: 39 mg/dL
+TSH: 6.4 uIU/mL
+SGPT 58 U/L
+SGOT: 44 U/L
+Creatinine 0.9 mg/dL`;
+    }
+
+    function parsePastedText() {
+      const raw = document.getElementById('raw-text-input').value.trim();
+      if (!raw) return showToast('Please paste some lab text first.');
+      const parsed = extractTestsFromText(raw);
+      if (parsed.length === 0) return showToast('No recognized tests found. Try "Hb: 11.2"');
+      runProcessingPipeline('Pasted Lab Text', () => {
+        loadResultsData('Pasted Lab Report', `${parsed.length} tests matched & normalized`, parsed);
+        showToast(`Extracted ${parsed.length} tests!`);
+      });
+    }
+
+    function extractTestsFromText(text) {
+      const lines = text.split(/\r?\n/);
+      const found = [];
+      const seen = new Set();
+      const synList = [];
+      Object.values(KNOWLEDGE_BASE).forEach(t => {
+        t.synonyms.forEach(s => synList.push({ syn: s.toLowerCase(), id: t.id }));
+      });
+      synList.sort((a, b) => b.syn.length - a.syn.length);
+
+      for (const line of lines) {
+        const lower = line.toLowerCase().trim();
+        if (!lower) continue;
+        let match = null;
+        for (const item of synList) {
+          const esc = item.syn.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          if (new RegExp(`(^|[^a-z0-9])${esc}([^a-z0-9]|$)`, 'i').test(lower)) {
+            match = item;
+            break;
+          }
+        }
+        if (!match || seen.has(match.id)) continue;
+        const idx = lower.indexOf(match.syn);
+        const after = line.slice(idx + match.syn.length);
+        const num = after.match(/(\d+(?:\.\d+)?)/) || line.match(/(\d+(?:\.\d+)?)/);
+        if (num) {
+          seen.add(match.id);
+          found.push({
+            rawName: line.slice(idx, idx + match.syn.length).trim(),
+            id: match.id,
+            value: parseFloat(num[1])
+          });
+        }
+      }
+      return found;
+    }
+
+    function loadSampleReport(key) {
+      const s = SAMPLE_REPORTS[key];
+      runProcessingPipeline(`${s.title}.pdf`, () => {
+        loadResultsData(s.title, s.subtitle, s.items);
+        showToast(`Loaded ${s.title}`);
+      });
+    }
+
+    function loadResultsData(title, subtitle, items) {
+      state.reportTitle = title;
+      state.reportSubtitle = subtitle;
+      state.results = items.map(i => ({ ...i }));
+      state.selectedCategory = 'All';
+      state.expandedIds = new Set();
+      const firstFlag = state.results.find(r => classifyResult(r.id, r.value).status !== 'Normal');
+      if (firstFlag) state.expandedIds.add(firstFlag.id);
+      populateCategoryPills();
+      renderResults();
+      switchTab('dashboard');
+    }
+
+    function onContextChange() {
+      if (state.results.length > 0) {
+        renderResults();
+        showToast('Ranges updated for patient profile.');
+      }
+    }
+
+    /* =====================================================================
+       CLASSIFICATION & RENDERING
+    ===================================================================== */
+    function getReferenceRange(testId) {
+      const info = KNOWLEDGE_BASE[testId];
+      const gender = document.getElementById('patient-gender').value;
+      return info.range[gender] || info.range.default || [0, 100];
+    }
+
+    function classifyResult(testId, value) {
+      const [min, max] = getReferenceRange(testId);
+      if (value < min) return { status: 'Low', min, max };
+      if (value > max) return { status: 'High', min, max };
+      return { status: 'Normal', min, max };
+    }
+
+    function populateCategoryPills() {
+      document.getElementById('category-pills').innerHTML = CATEGORIES.map(cat => {
+        const active = cat === state.selectedCategory;
+        return `<button onclick="setCategory('${cat}')"
+          class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${
+            active
+              ? 'bg-gradient-to-r from-teal-600 to-cyan-600 text-white shadow-sm'
+              : 'bg-white/60 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700'
+          }">${cat}</button>`;
+      }).join('');
+    }
+
+    function setCategory(cat) {
+      state.selectedCategory = cat;
+      populateCategoryPills();
+      renderResults();
+    }
+
+    function toggleExpand(id) {
+      if (state.expandedIds.has(id)) state.expandedIds.delete(id);
+      else state.expandedIds.add(id);
+      renderResults();
+    }
+
+    function renderResults() {
+      const container = document.getElementById('results-container');
+      const empty = document.getElementById('empty-state');
+      const dbadge = document.getElementById('desk-badge-count');
+      const mbadge = document.getElementById('mob-badge-count');
+
+      if (state.results.length === 0) {
+        container.innerHTML = '';
+        empty.classList.remove('hidden');
+        document.getElementById('attention-summary').classList.add('hidden');
+        dbadge.classList.add('hidden');
+        mbadge.classList.add('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      dbadge.textContent = state.results.length;
+      dbadge.classList.remove('hidden');
+      mbadge.textContent = state.results.length;
+      mbadge.classList.remove('hidden');
+
+      const age = document.getElementById('patient-age').value;
+      const gender = document.getElementById('patient-gender').value;
+      document.getElementById('report-title').textContent = state.reportTitle;
+      document.getElementById('report-subtitle').textContent = state.reportSubtitle;
+      const cb = document.getElementById('report-context-badge');
+      cb.textContent = `${age} yrs · ${gender.charAt(0).toUpperCase() + gender.slice(1)}`;
+      cb.classList.remove('hidden');
+
+      let normal = 0, low = 0, high = 0;
+      const enriched = state.results.map((r, idx) => {
+        const info = KNOWLEDGE_BASE[r.id];
+        const cls = classifyResult(r.id, r.value);
+        if (cls.status === 'Normal') normal++;
+        else if (cls.status === 'Low') low++;
+        else high++;
+        return { ...r, idx, info, ...cls };
+      });
+
+      document.getElementById('kpi-total').textContent = enriched.length;
+      document.getElementById('kpi-normal').textContent = normal;
+      document.getElementById('kpi-low').textContent = low;
+      document.getElementById('kpi-high').textContent = high;
+
+      const attn = document.getElementById('attention-summary');
+      const flagged = low + high;
+      attn.classList.remove('hidden');
+      if (flagged === 0) {
+        attn.className = 'rounded-2xl p-4 glass border-emerald-500/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200 text-sm flex items-start gap-3 print-card';
+        attn.innerHTML = `<i data-lucide="check-circle-2" class="w-5 h-5 shrink-0 mt-0.5"></i>
+          <div><strong>All results are within standard reference ranges.</strong> Share this summary with your doctor during your routine visit.</div>`;
+      } else {
+        attn.className = 'rounded-2xl p-4 glass border-rose-500/30 bg-rose-500/10 text-rose-900 dark:text-rose-200 text-sm flex items-start gap-3 print-card';
+        attn.innerHTML = `<i data-lucide="alert-circle" class="w-5 h-5 shrink-0 mt-0.5"></i>
+          <div><strong>${flagged} result${flagged > 1 ? 's' : ''} outside standard range</strong> (${high} High, ${low} Low). Tap any card to read plain-language explanations.</div>`;
+      }
+
+      const search = document.getElementById('search-input').value.trim().toLowerCase();
+      const flaggedOnly = document.getElementById('flagged-only-toggle').checked;
+
+      const filtered = enriched.filter(i => {
+        if (state.selectedCategory !== 'All' && i.info.category !== state.selectedCategory) return false;
+        if (flaggedOnly && i.status === 'Normal') return false;
+        if (search && !i.info.name.toLowerCase().includes(search) && !i.rawName.toLowerCase().includes(search)) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="glass rounded-3xl p-8 text-center text-sm text-slate-500">No tests match your current filter.</div>`;
+        lucide.createIcons();
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => {
+        const exp = state.expandedIds.has(item.id);
+        const badge =
+          item.status === 'Normal' ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30' :
+          item.status === 'Low' ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30' :
+          'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30';
+        const dot =
+          item.status === 'Normal' ? 'bg-emerald-500' :
+          item.status === 'Low' ? 'bg-amber-500' : 'bg-rose-500';
+        const barAccent =
+          item.status === 'Normal' ? 'border-l-emerald-500' :
+          item.status === 'Low' ? 'border-l-amber-500' : 'border-l-rose-500';
+
+        const span = Math.max(item.max - item.min, 0.01);
+        let pct = 50;
+        if (item.value < item.min) pct = Math.max(4, 25 - Math.min((item.min - item.value) / (span * 0.8), 1) * 21);
+        else if (item.value > item.max) pct = Math.min(96, 75 + Math.min((item.value - item.max) / (span * 0.8), 1) * 21);
+        else pct = 25 + ((item.value - item.min) / span) * 50;
+
+        const aliasBadge = item.rawName.toLowerCase() !== item.info.name.toLowerCase()
+          ? `<span class="px-1.5 py-0.5 rounded-md bg-slate-500/10 text-[10px] font-semibold text-slate-600 dark:text-slate-300">from "${item.rawName}"</span>`
+          : '';
+
+        return `
+          <div class="glass rounded-3xl border-l-4 ${barAccent} overflow-hidden print-card transition hover:shadow-xl">
+            <div class="p-4 sm:p-5 cursor-pointer" onclick="toggleExpand('${item.id}')">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h3 class="font-extrabold text-sm sm:text-base">${item.info.name}</h3>
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${badge}">${item.status}</span>
+                    ${aliasBadge}
+                  </div>
+                  <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">${item.info.category}</p>
+                </div>
+                <div class="flex items-center gap-2.5 shrink-0">
+                  <div class="text-right">
+                    <div class="text-lg sm:text-xl font-black leading-none">${item.value} <span class="text-xs font-semibold text-slate-500">${item.info.unit}</span></div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Ref: ${item.min}–${item.max}</div>
+                  </div>
+                  <button onclick="event.stopPropagation(); openAddEditModal(${item.idx})" class="no-print p-1.5 rounded-xl hover:bg-slate-500/15 text-slate-400 hover:text-teal-500 transition">
+                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                  </button>
+                  <i data-lucide="${exp ? 'chevron-up' : 'chevron-down'}" class="no-print w-5 h-5 text-slate-400"></i>
+                </div>
+              </div>
+
+              <!-- Visual Gradient Range Bar -->
+              <div class="mt-4">
+                <div class="relative h-2.5 rounded-full overflow-hidden flex bg-slate-200/70 dark:bg-slate-800/70">
+                  <div class="w-1/4 bg-gradient-to-r from-amber-400/70 to-amber-300/70"></div>
+                  <div class="w-1/2 bg-gradient-to-r from-emerald-400/75 to-teal-400/75 border-x border-white/60 dark:border-slate-900/60"></div>
+                  <div class="w-1/4 bg-gradient-to-r from-rose-300/70 to-rose-500/70"></div>
+                </div>
+                <div class="relative h-0">
+                  <div class="absolute -top-[13px] -translate-x-1/2 w-4 h-4 rounded-full ${dot} border-2 border-white dark:border-slate-900 shadow-lg" style="left: ${pct}%"></div>
+                </div>
+                <div class="flex justify-between text-[10px] font-bold text-slate-400 mt-1.5">
+                  <span>Low</span>
+                  <span class="text-slate-600 dark:text-slate-300">${item.min} – ${item.max} ${item.info.unit}</span>
+                  <span>High</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Expandable Plain-Language Drawer -->
+            <div class="${exp ? 'block' : 'hidden'} bg-white/40 dark:bg-slate-950/35 border-t border-white/40 dark:border-slate-700/40 p-4 sm:p-5 space-y-3 text-xs sm:text-sm">
+              <div>
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-teal-600 dark:text-teal-400">What it measures</div>
+                <p class="mt-0.5 leading-relaxed">${item.info.what}</p>
+              </div>
+              ${item.status !== 'Normal' ? `
+                <div>
+                  <div class="text-[11px] font-extrabold uppercase tracking-wider ${item.status === 'Low' ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'}">
+                    What ${item.status} may mean
+                  </div>
+                  <p class="mt-0.5 leading-relaxed">${item.status === 'Low' ? item.info.low : item.info.high}</p>
+                </div>
+              ` : `
+                <div class="text-emerald-700 dark:text-emerald-300 font-semibold">Within standard reference range.</div>
+              `}
+              <div>
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Questions for your doctor</div>
+                <ul class="list-disc list-inside mt-0.5 space-y-1 text-slate-700 dark:text-slate-300">
+                  ${item.info.questions.map(q => `<li>${q}</li>`).join('')}
+                </ul>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    /* =====================================================================
+       KNOWLEDGE BASE TAB
+    ===================================================================== */
+    function renderKnowledgeBase() {
+      const q = (document.getElementById('kb-search').value || '').trim().toLowerCase();
+      const list = Object.values(KNOWLEDGE_BASE).filter(t =>
+        !q || t.name.toLowerCase().includes(q) || t.category.toLowerCase().includes(q) || t.synonyms.some(s => s.includes(q))
+      );
+      document.getElementById('kb-list').innerHTML = list.map(t => {
+        const rangeText = t.range.default
+          ? `${t.range.default[0]}–${t.range.default[1]} ${t.unit}`
+          : `M: ${t.range.male[0]}–${t.range.male[1]} · F: ${t.range.female[0]}–${t.range.female[1]} ${t.unit}`;
+        return `
+          <div class="p-4 rounded-2xl bg-white/50 dark:bg-slate-900/40 border border-white/60 dark:border-slate-700/50">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-bold text-sm">${t.name}</div>
+              <span class="px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-700 dark:text-teal-300 text-[10px] font-bold">${t.category}</span>
+            </div>
+            <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-1">Ref: ${rangeText}</div>
+            <p class="text-xs text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">${t.what}</p>
+          </div>`;
+      }).join('');
+    }
+
+    /* =====================================================================
+       ADD / EDIT / DELETE MODAL
+    ===================================================================== */
+    function populateModalSelect() {
+      const sel = document.getElementById('modal-test-select');
+      sel.innerHTML = Object.values(KNOWLEDGE_BASE).map(t => `<option value="${t.id}">${t.name} (${t.category})</option>`).join('');
+      sel.addEventListener('change', () => {
+        document.getElementById('modal-test-unit').textContent = KNOWLEDGE_BASE[sel.value].unit;
+      });
+    }
+
+    function openAddEditModal(index = null) {
+      state.editingIndex = index;
+      const sel = document.getElementById('modal-test-select');
+      const val = document.getElementById('modal-test-value');
+      const del = document.getElementById('modal-delete-btn');
+      if (index !== null && state.results[index]) {
+        const item = state.results[index];
+        document.getElementById('test-modal-title').textContent = 'Edit Lab Test';
+        sel.value = item.id;
+        sel.disabled = true;
+        val.value = item.value;
+        del.classList.remove('hidden');
+      } else {
+        document.getElementById('test-modal-title').textContent = 'Add Lab Test';
+        sel.disabled = false;
+        val.value = '';
+        del.classList.add('hidden');
+      }
+      document.getElementById('modal-test-unit').textContent = KNOWLEDGE_BASE[sel.value].unit;
+      document.getElementById('test-modal').classList.remove('hidden');
+    }
+
+    function closeTestModal() {
+      document.getElementById('test-modal').classList.add('hidden');
+    }
+
+    function saveModalTest() {
+      const id = document.getElementById('modal-test-select').value;
+      const v = parseFloat(document.getElementById('modal-test-value').value);
+      if (isNaN(v)) return showToast('Enter a valid numeric value.');
+      if (state.editingIndex !== null && state.results[state.editingIndex]) {
+        state.results[state.editingIndex].value = v;
+        showToast('Updated test value!');
+      } else {
+        const existing = state.results.findIndex(r => r.id === id);
+        if (existing !== -1) state.results[existing].value = v;
+        else {
+          state.results.push({ rawName: KNOWLEDGE_BASE[id].name, id, value: v });
+          if (!state.reportTitle) {
+            state.reportTitle = 'Custom Lab Report';
+            state.reportSubtitle = 'Manually entered results';
+          }
+        }
+        showToast('Test saved to dashboard!');
+      }
+      state.expandedIds.add(id);
+      closeTestModal();
+      renderResults();
+    }
+
+    function deleteModalTest() {
+      if (state.editingIndex !== null) {
+        state.results.splice(state.editingIndex, 1);
+        closeTestModal();
+        renderResults();
+        showToast('Test removed.');
+      }
+    }
+
+    /* =====================================================================
+       DOWNLOAD & TOAST
+    ===================================================================== */
+    function downloadSummary() {
+      if (state.results.length === 0) return showToast('No results to download.');
+      const age = document.getElementById('patient-age').value;
+      const gender = document.getElementById('patient-gender').value;
+      const lines = [
+        'LabLens — Medical Lab Report Summary',
+        '====================================',
+        `Report: ${state.reportTitle}`,
+        `Patient: ${age} yrs, ${gender}`,
+        'DISCLAIMER: For informational purposes only — not a medical diagnosis.',
+        ''
+      ];
+      state.results.forEach(r => {
+        const info = KNOWLEDGE_BASE[r.id];
+        const cls = classifyResult(r.id, r.value);
+        lines.push(`${info.name}: ${r.value} ${info.unit} [Ref: ${cls.min}-${cls.max}] -> ${cls.status.toUpperCase()}`);
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'LabLens-Summary.txt';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast('Summary downloaded!');
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+  </script>
+</body>
+</html>
